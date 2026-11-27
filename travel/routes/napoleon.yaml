@@ -1,0 +1,88 @@
+# 拿破仑行军线：从军校少年到圣赫勒拿的囚徒
+id: napoleon
+name: 拿破仑行军线
+themes: [历史, 战争, 法兰西, 欧洲]
+desc: 跟着波拿巴的一生走一遍：布里埃纳的军校、土伦的炮台、加冕的米兰、火烧的莫斯科，最后是圣赫勒拿冷风里的侧影。
+continent_tags: [欧洲, 非洲]
+stops:
+  - city: 布里埃纳
+    country: 法国
+    lat: 48.389
+    lon: 4.528
+    spots:
+      - name: 皇室军事学院
+        hook: 十岁的科西嘉少年在这里读了五年。雪地里堆过城堡。
+  - city: 土伦
+    country: 法国
+    lat: 43.124
+    lon: 5.928
+    spots:
+      - name: 港口炮台
+        hook: 1793 年收复土伦一战成名。从炮兵中尉升到准将。
+  - city: 巴黎
+    country: 法国
+    lat: 48.857
+    lon: 2.353
+    spots:
+      - name: 荣军院
+        hook: 金顶下安睡着皇帝本人。圆顶是巴黎最高的沉默。
+      - name: 凯旋门
+        lat: 48.874
+        lon: 2.295
+        hook: 十二大道交汇处。无名的星形广场。长明火终年不灭。
+  - city: 亚历山大
+    country: 埃及
+    lat: 31.201
+    lon: 29.916
+    spots:
+      - name: 庞贝柱
+        hook: 他爬上这根柱子。说从此可以俯视罗马。
+  - city: 米兰
+    country: 意大利
+    lat: 45.464
+    lon: 9.190
+    spots:
+      - name: 米兰大教堂
+        hook: 1805 年在它底下戴上意大利王冠。雕像比人还多。
+  - city: 奥斯特里茨
+    country: 捷克
+    lat: 49.155
+    lon: 16.875
+    spots:
+      - name: 奥斯特里茨战场
+        hook: 1805 年三皇会战。法军以少胜多。天亮时雾还罩着普拉岑高地。
+  - city: 莫斯科
+    country: 俄罗斯
+    lat: 55.756
+    lon: 37.618
+    spots:
+      - name: 克里姆林宫
+        hook: 1812 年进城时满城大火。铁打的帝国在这里折了腰。
+  - city: 莱比锡
+    country: 德国
+    lat: 51.340
+    lon: 12.375
+    spots:
+      - name: 民族会战纪念碑
+        hook: 1813 年遍地联军。六万条人命换一座纪念碑。
+  - city: 枫丹白露
+    country: 法国
+    lat: 48.403
+    lon: 2.700
+    spots:
+      - name: 白马庭院
+        hook: 1814 年在马蹄形的台阶上对旧卫队致辞告别。吻别法兰西。
+  - city: 滑铁卢
+    country: 比利时
+    lat: 50.717
+    lon: 4.398
+    spots:
+      - name: 滑铁卢战场
+        hook: 1815 年的一日战败。狮丘高踞在原野上。面向巴黎。
+  - city: 圣赫勒拿
+    country: 英国海外领地
+    lat: -15.956
+    lon: -5.705
+    spots:
+      - name: 朗伍德庄园
+        hook: 南大西洋的孤岛。冷风里的侧影。他在这儿写到最后一个字。

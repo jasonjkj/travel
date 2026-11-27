@@ -1,0 +1,86 @@
+# 茶马古道滇藏线：云上一串马铃声，从普洱一路响到拉萨
+id: tea-horse
+name: 茶马古道滇藏段
+themes: [历史, 古道, 山川, 西藏]
+desc: 马帮驮着普洱茶叶翻过横断山脉、澜沧江和梅里雪山，两千三百公里骡马蹄印，一站一站走到拉萨。现在沿滇藏公路走，大半还是当年同一条河谷。
+continent_tags: [亚洲]
+stops:
+  - city: 普洱
+    country: 中国
+    lat: 22.790
+    lon: 100.970
+    spots:
+      - name: 菜阳河茶山
+        hook: 马帮第一站。茶香从这里的古茶园开始。往北就是七天的山路。
+  - city: 大理
+    country: 中国
+    lat: 25.610
+    lon: 100.270
+    spots:
+      - name: 洱海苍山
+        hook: 苍山十九峰压着洱海的蓝。马帮在这里休整换草料。
+  - city: 丽江
+    country: 中国
+    lat: 26.870
+    lon: 100.230
+    spots:
+      - name: 大研古城
+        hook: 四方街石板被马蹄磨得发亮。从这里开始海拔一路抬头。
+  - city: 香格里拉
+    country: 中国
+    lat: 27.830
+    lon: 99.700
+    spots:
+      - name: 独克宗古城
+        hook: 独克宗。月光之城。茶马古道重镇。转经轮还在转。
+      - name: 二十四道拐
+        hook: 盘山石子路。马帮喘着气一拐一拐往高处爬。
+  - city: 德钦
+    country: 中国
+    lat: 28.480
+    lon: 98.920
+    spots:
+      - name: 飞来寺
+        hook: 面向卡瓦格博。雪山看得到但上不去。马帮在此磕头借路。
+  - city: 盐井
+    country: 中国
+    lat: 29.080
+    lon: 98.620
+    spots:
+      - name: 澜沧江盐田
+        hook: 两岸晒着千年盐田。换茶用的盐就在江边一格一格收。
+  - city: 芒康
+    country: 中国
+    lat: 29.680
+    lon: 98.590
+    spots:
+      - name: 芒康山口
+        hook: 滇藏线入藏第一站。风一下变得不一样。人也稀了。
+  - city: 左贡
+    country: 中国
+    lat: 29.670
+    lon: 97.840
+    spots:
+      - name: 怒江七十二拐
+        hook: 拐弯多到数不清。据说有人数到七十二。马帮数到睡着。
+  - city: 昌都
+    country: 中国
+    lat: 31.140
+    lon: 97.170
+    spots:
+      - name: 强巴林寺
+        hook: 康区最大寺庙。屋顶金顶隔着扎曲河望过来。
+  - city: 林芝
+    country: 中国
+    lat: 29.650
+    lon: 94.360
+    spots:
+      - name: 雅鲁藏布江大峡谷
+        hook: 世界最深的峡谷。桃花开时江水配雪山。像假的。
+  - city: 拉萨
+    country: 中国
+    lat: 29.650
+    lon: 91.140
+    spots:
+      - name: 布达拉宫
+        hook: 终点到了。马帮放下驮子。第一件事是去大昭寺磕长头。

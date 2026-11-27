@@ -1,0 +1,77 @@
+# 环游地球八十天：凡尔纳的小说线，福格的赌约
+id: eighty-days
+name: 环游地球八十天
+themes: [文学, 环球, 铁路, 轮船]
+desc: 1872 年，福格在伦敦下注两万英镑八十天环游地球。跟着火车和轮船，一站一站对表。
+continent_tags: [欧洲, 非洲, 亚洲, 北美洲]
+stops:
+  - city: 伦敦
+    country: 英国
+    lat: 51.507
+    lon: -0.127
+    spots:
+      - name: 改革俱乐部
+        hook: 打赌的那天下午。福格看看怀表。说八十天绰绰有余。
+  - city: 苏伊士
+    country: 埃及
+    lat: 29.970
+    lon: 32.545
+    spots:
+      - name: 苏伊士运河口
+        hook: 红海和地中海之间的闸口。数月前刚通航。福格的船从这儿插过去。
+  - city: 孟买
+    country: 印度
+    lat: 19.076
+    lon: 72.878
+    spots:
+      - name: 印度门
+        hook: 孟买的港口总是有香料和椰子的味道。火车在这里发车向北。
+  - city: 加尔各答
+    country: 印度
+    lat: 22.573
+    lon: 88.364
+    spots:
+      - name: 豪拉火车站
+        hook: 跨过恒河口的桥就是车站。福格在这里甩掉了一个迟到的人。
+  - city: 香港
+    country: 中国
+    lat: 22.320
+    lon: 114.170
+    spots:
+      - name: 维多利亚港
+        hook: 轮船在九龙码头靠岸。福格只留了四个小时换船。
+  - city: 横滨
+    country: 日本
+    lat: 35.444
+    lon: 139.638
+    spots:
+      - name: 山下公园
+        hook: 太平洋的汽船到港。靠岸时竟然比行程表提早了半天。
+  - city: 旧金山
+    country: 美国
+    lat: 37.774
+    lon: -122.420
+    spots:
+      - name: 中央太平洋铁路站
+        hook: 横穿北美大陆的火车一年前刚通车。包厢里可以看大草原和野牛。
+  - city: 纽约
+    country: 美国
+    lat: 40.713
+    lon: -74.006
+    spots:
+      - name: 哈德逊河码头
+        hook: 从太平洋到哈德逊。差一步就能登上一周一班的船。
+  - city: 利物浦
+    country: 英国
+    lat: 53.408
+    lon: -2.992
+    spots:
+      - name: 阿尔伯特码头
+        hook: 横渡大西洋的轮船在这里靠岸。剩最后一段火车回伦敦。
+  - city: 伦敦
+    country: 英国
+    lat: 51.500
+    lon: -0.120
+    spots:
+      - name: 改革俱乐部大门
+        hook: 比八点少了整整五分钟。福格说。我把地球跑了个遍。回来还赶上了晚饭。

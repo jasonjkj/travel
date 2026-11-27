@@ -1,0 +1,20 @@
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.env
+.env/
+.env.test
+.env.production
+
+# --- 运行态，别入库（TRAVEL_HOME 指向仓库内时）---
+travel-state.json
+outfit-state.json
+album-index.json
+last.json
+album/
+images/
+scenic-sources.yaml

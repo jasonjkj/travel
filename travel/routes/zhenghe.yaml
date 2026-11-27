@@ -1,0 +1,91 @@
+# 郑和下西洋：宝船队伍七下西洋，最远到东非
+id: zhenghe
+name: 郑和下西洋
+themes: [历史, 航海, 印度洋, 明朝]
+desc: 公元 1405 年起，郑和率巨大宝船队从南京出发，穿过南海、马六甲海峡、印度洋，最远到东非海岸。他带的不是兵马，是丝绸、瓷器和国书。
+continent_tags: [亚洲, 非洲]
+stops:
+  - city: 南京
+    country: 中国
+    lat: 32.060
+    lon: 118.780
+    spots:
+      - name: 龙江宝船厂遗址
+        hook: 造宝船的地方。修在山里都装不下的船。就从这儿下水。
+  - city: 太仓
+    country: 中国
+    lat: 31.450
+    lon: 121.130
+    spots:
+      - name: 刘家港
+        hook: 六次下西洋的出发码头。船队在这里等风、等汛。
+  - city: 长乐
+    country: 中国
+    lat: 25.960
+    lon: 119.620
+    spots:
+      - name: 太平港
+        hook: 最后一次出海前。他在此立碑。把一路经历刻进石头《天妃灵应之记》。
+  - city: 归仁
+    country: 越南
+    lat: 13.770
+    lon: 109.230
+    spots:
+      - name: 占城港
+        hook: 第一站占城。南海的北风把他送到这儿正好过冬。
+  - city: 三宝垄
+    country: 印度尼西亚
+    lat: -6.990
+    lon: 110.420
+    spots:
+      - name: 三宝垄港
+        hook: 爪哇岛。地名到现在还留着「三宝」。郑和爷爷的「宝」。
+  - city: 马六甲
+    country: 马来西亚
+    lat: 2.190
+    lon: 102.250
+    spots:
+      - name: 满剌加港
+        hook: 船队在这里建了官厂存粮。也算最早的海外补给站。
+  - city: 班达亚齐
+    country: 印度尼西亚
+    lat: 5.550
+    lon: 95.320
+    spots:
+      - name: 苏门答剌国港
+        hook: 苏门答腊岛北端。过了这里就进印度洋了。
+  - city: 科伦坡
+    country: 斯里兰卡
+    lat: 6.930
+    lon: 79.850
+    spots:
+      - name: 加勒港
+        hook: 锡兰山。他在这里立汉文、泰米尔文、波斯文三语石碑。
+  - city: 卡利卡特
+    country: 印度
+    lat: 11.260
+    lon: 75.780
+    spots:
+      - name: 古里港
+        hook: 印度洋最热闹的港口。每次必经。来回像个中转站一样熟。
+  - city: 霍尔木兹
+    country: 伊朗
+    lat: 27.070
+    lon: 56.460
+    spots:
+      - name: 忽鲁谟斯港
+        hook: 波斯湾口。宝石和珍珠的集市。他在这里当过珠宝商（据说）。
+  - city: 亚丁
+    country: 也门
+    lat: 12.790
+    lon: 45.030
+    spots:
+      - name: 阿丹港
+        hook: 红海口。远处就是阿拉伯半岛。他在这里收过狮子。
+  - city: 马林迪
+    country: 肯尼亚
+    lat: -3.210
+    lon: 40.120
+    spots:
+      - name: 麻林国海岸
+        hook: 东非海岸。最远的一站。据说有「鬼城」遗迹。有人说船队有人留下。
