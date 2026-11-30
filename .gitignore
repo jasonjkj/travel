@@ -19,5 +19,6 @@ album/
 refs/*
 !refs/.gitkeep
 
-# Superpowers 过程稿（spec/plan）：开源面无意义，本地可留不入库
+# Superpowers 过程稿（spec/plan）：不进 git；docs/ 只放真正对外/交接文档
+.superpowers/
 docs/superpowers/
