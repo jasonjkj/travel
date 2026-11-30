@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "travel"
-version = "0.3.0"
+version = "0.3.1"
 description = "旅行游戏内核：路线状态机 + 报站/推进玩法循环，出图/素材/情绪/LLM 全注入（可脱离宿主独立运行；可 Skill 填槽）"
 readme = "README.md"
 license = { text = "MIT" }

@@ -38,10 +38,23 @@ def _section(cfg: dict | None) -> dict:
     return sec
 
 
+def _expand_env(text: str) -> str:
+    """支持 ${VAR} / $VAR（与 hooks 同口径；缺省空串）。"""
+    import re
+
+    def repl(m: re.Match) -> str:
+        return os.environ.get(m.group(1) or m.group(2), "")
+
+    return re.sub(r"\$\{([^}]+)\}|\$([A-Za-z_][A-Za-z0-9_]*)", repl, text)
+
+
 def _resolve_path(raw: str | None, *, default: Path | None = None) -> Path | None:
     if not raw:
         return default
-    p = Path(os.path.expanduser(str(raw)))
+    expanded = _expand_env(os.path.expanduser(str(raw)))
+    if not expanded:
+        return default
+    p = Path(expanded)
     if p.is_absolute():
         return p
     root = paths.skill_root() or paths.home()
