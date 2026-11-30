@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""outfit.py — 每日穿搭状态机（今天穿什么）。
+"""outfit.py — 每日穿搭状态机（今天穿什么，真源）。
 
 设计（复制自原 outfit-state.py，只改接线）：
   每天 2 套，按北京时间：白天日装（day），天黑（≥18:00）睡衣（night）。
@@ -11,7 +11,7 @@
   outfit.py status                         # 只读状态文件内容，不生成
 
 状态文件: <TRAVEL_HOME>/outfit-state.json（runtime，不入库）
-池子来源: travel.pool（load_pools/roll 公共模块）
+池子真源: travel.pool（load_pools/roll 公共模块）
 生成链: LLM 生成（注入 llm_client，主路径，六维缺补+色板自洽）→ pool.roll 兜底
 北京时间: UTC+8 手算（WSL 本地时区可能是 UTC，不能直接 localtime）
 

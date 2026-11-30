@@ -16,7 +16,7 @@ def test_slot_now_boundary():
 
 def test_season_of():
     assert pool.season_of(1) == "春"
-    assert pool.season_of(7) == "秋"   # 北半球 7 月入秋（单一规则）
+    assert pool.season_of(7) == "秋"   # 北半球 7 月入秋（单真源规则）
 
 
 def test_scene_type():

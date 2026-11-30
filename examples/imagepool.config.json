@@ -1,0 +1,18 @@
+{
+  "_note": "复制为仓根 imagepool.config.json 后改占位符；真实 key 只放环境变量，不写进本文件。travel 在 auto 模式下会自动找仓根/运行态下的 imagepool.config.json。",
+  "pool_order": ["ark"],
+  "providers": [
+    {
+      "name": "ark",
+      "endpoint": "https://ark.cn-beijing.volces.com/api/v3/images/generations",
+      "model": "<你的方舟生图模型ID>",
+      "api_key_env": "ARK_API_KEY",
+      "free_quota": 0,
+      "timeout": 90,
+      "description": "开箱样例：export ARK_API_KEY=... 后 travel-play 即可真出图",
+      "size_map": {"portrait": "2K", "landscape": "2K", "square": "2K"},
+      "format": "openai",
+      "output_format": "jpeg"
+    }
+  ]
+}

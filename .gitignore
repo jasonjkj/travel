@@ -5,16 +5,19 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-.env
 .env/
 .env.test
 .env.production
-
-# --- 运行态，别入库（TRAVEL_HOME 指向仓库内时）---
-travel-state.json
-outfit-state.json
-album-index.json
-last.json
+config.yaml
+config.yml
+config.local.yaml
+config.local.yml
+config.override.yaml
+config.override.yml
+cache/
 album/
-images/
-scenic-sources.yaml
+refs/*
+!refs/.gitkeep
+
+# Superpowers 过程稿（spec/plan）：开源面无意义，本地可留不入库
+docs/superpowers/

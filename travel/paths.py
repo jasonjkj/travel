@@ -1,23 +1,47 @@
-"""路径解析：TRAVEL_HOME 环境变量优先，缺省回落 ~/.travel。
+"""路径解析：TRAVEL_SKILL_ROOT（Skill 根）+ TRAVEL_HOME（运行态）。
 
-TRAVEL_HOME = 旅游数据根目录，部署时指向既有数据目录即可平滑接管：
-  routes/           路线数据（外部覆盖优先，缺省回落包内置默认数据）
-  travel-state.json 运行态存档
-  config.yaml       配置（daily_quota 等）
+优先级：
+  TRAVEL_HOME env 始终可强制指定运行态根。
+  否则若有 Skill 根 → <skill>/cache 作为运行态（克隆即用）。
+  否则 → ~/.travel。
+
+Skill 根：TRAVEL_SKILL_ROOT env，或从本包向上找 SKILL.md。
 """
 import os
 from pathlib import Path
 
 _PACKAGE_ROOT = Path(__file__).resolve().parent
+_NEUTRAL_HOME = Path.home() / ".travel"
+
+
+def skill_root() -> Path | None:
+    """Skill 根：仅认 TRAVEL_SKILL_ROOT（enter.py setdefault）。
+
+    不自动向上找 SKILL.md，避免 pytest/库调用误把源码仓根当运行态。
+    """
+    env = os.environ.get("TRAVEL_SKILL_ROOT")
+    if env:
+        return Path(os.path.expanduser(env)).resolve()
+    return None
+
 
 
 def home() -> Path:
-    """数据根：TRAVEL_HOME env 优先（expanduser），缺省 ~/.travel。"""
-    return Path(os.path.expanduser(os.environ.get("TRAVEL_HOME") or "~/.travel"))
+    """运行态数据根：state / album / 宿主覆盖 routes。"""
+    if os.environ.get("TRAVEL_HOME"):
+        return Path(os.path.expanduser(os.environ["TRAVEL_HOME"]))
+    root = skill_root()
+    if root is not None:
+        return root / "cache"
+    return _NEUTRAL_HOME
+
+
+def package_data_dir() -> Path:
+    return _PACKAGE_ROOT / "data"
 
 
 def routes_dir() -> Path:
-    """路线目录：TRAVEL_HOME/routes 存在则优先（外部覆盖）；否则回落包内置 routes/。"""
+    """路线目录：TRAVEL_HOME/routes 存在则优先；否则包内置 routes/。"""
     host = home() / "routes"
     if host.is_dir():
         return host
@@ -29,7 +53,19 @@ def state_file() -> Path:
 
 
 def config_file() -> Path:
-    return home() / "config.yaml"
+    """兼容旧调用：主配置候选路径（可能尚不存在）。"""
+    env = os.environ.get("TRAVEL_CONFIG")
+    if env:
+        return Path(os.path.expanduser(env))
+    root = skill_root()
+    if root is not None:
+        for name in ("config.yaml", "config.yml", "config.json"):
+            p = root / name
+            if p.is_file():
+                return p
+        return root / "config.yaml"
+    p = home() / "config.yaml"
+    return p
 
 
 def outfit_state_file() -> Path:
@@ -41,23 +77,20 @@ def album_index_file() -> Path:
 
 
 def album_dir() -> Path:
-    """出图落盘目录：TRAVEL_HOME/album。"""
     return home() / "album"
 
 
 def pools_file() -> Path:
-    """穿搭池数据：TRAVEL_HOME/pools.yaml 优先，缺省回落包内置 data/outfit-themes.yaml。"""
+    """穿搭池：宿主 TRAVEL_HOME/pools.yaml 优先，否则包内置。"""
     host = home() / "pools.yaml"
     if host.exists():
         return host
-    return _PACKAGE_ROOT / "data" / "outfit-themes.yaml"
+    return package_data_dir() / "outfit-themes.yaml"
 
 
 def scenic_dir() -> Path:
-    """真景图落库根：TRAVEL_HOME/scenic。"""
     return home() / "scenic"
 
 
 def scenic_config_file() -> Path:
-    """scenic provider 链配置：TRAVEL_HOME/scenic-sources.yaml。"""
     return home() / "scenic-sources.yaml"

@@ -4,23 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "travel"
-version = "0.2.1"
-description = "旅行游戏内核：路线状态机 + 报站/推进玩法循环，出图/素材/情绪/LLM 全注入（可独立运行）"
+version = "0.3.0"
+description = "旅行游戏内核：路线状态机 + 报站/推进玩法循环，出图/素材/情绪/LLM 全注入（可脱离宿主独立运行；可 Skill 填槽）"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-# 内核本身只用 stdlib + PyYAML。真实出图后端 / 真景图检索链在 imagepool（可选，见 [imagepool] extra）。
 dependencies = [
     "pyyaml",
+    "imagepool>=0.4.5",
 ]
 
 [project.optional-dependencies]
-# 装了才启用 ImagePoolBackend（真实出图）与 travel.scenic（真景图 provider 链）。
-# 走 git 而不是裸包名：PyPI 上没有 imagepool，裸名装不上；`@ v0.4.6` 不能省
-# （imagepool 的 requires-python 是 >=3.11，锁版本也顺便挡掉旧版）。
-imagepool = [
-    "imagepool @ git+https://github.com/jasonjkj/imagepool.git@v0.4.6",
-]
 dev = ["pytest"]
 
 [project.scripts]
@@ -33,7 +27,7 @@ travel-outfit = "travel.outfit:main"
 include = ["travel*"]
 
 [tool.setuptools.package-data]
-travel = ["routes/*.yaml", "data/*.yaml"]
+travel = ["routes/*.yaml", "data/*.yaml", "data/*", "data/character/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

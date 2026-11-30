@@ -1,0 +1,76 @@
+# travel 内核景别池快照（通用 phrase 数据；2026-11-30 自宿主 creation/framing 快照）
+# 景别：镜头远近 / 人物在画面中的占比。知秋专属编排不在本文件。
+#
+# 与表情池的关键差异：景别【不做无条件随机】。
+#   - 带真景图打卡 → 只能出宽档（medium_wide/full/wide），否则景看不见
+#   - 纯自拍       → 近景档为主（closeup/bust/medium/medium_wide）
+#   - 连拍避重     → roll(avoid=上一张档名)，同身衣服两张不连出同景别
+#   - 构图抄参考图 → selfie-gen 选中参考图后用 get(id) 取文字加固，
+#                   不允许在 prompt 里写与参考图相反的景别
+#
+# person_ratio = 人物竖向占画面高度的粗档（视觉感受，非像素测量），
+# 这是「景色与人的比例」的唯一量化口径，vision 打标也按这 6 档枚举。
+# 英文 tag 仅溯源（devilkkw / nsp，见 references/framing-tag-dictionary.yaml），
+# 喂豆包 Seedream 一律用 phrase 中文自然语言短语。
+#
+# 2026-09-14 扩展（解决「怼脸/像P上去」）：
+#   negative = 构图反选句（正向景别外的反向剪枝，锁死不跑偏）
+#   face     = 表情可见性：visible 近景（表情是画面重心，须生成表情指令）；
+#              hidden 远景（表情看不清，调用方不得生成表情指令，否则诱惑模型怼脸）
+
+version: 2
+
+shots:
+  - id: closeup
+    name: 特写
+    en: face / close-up
+    person_ratio: 面部占画面一半以上
+    modes: [selfie]
+    face: visible
+    negative: 构图反选：不得中景、不得全身、不得环境人像、不得广角远景、不得人物缩小成风景点缀，人物面部为画面绝对主体
+    phrase: 面部与肩颈特写构图，脸部约占画面一半以上，手机前置镜头近距离拍摄，背景虚化退后；头顶到下巴完整入画，双瞳清晰对焦
+
+  - id: bust
+    name: 胸像
+    en: portrait / bust shot / medium close-up
+    person_ratio: 约八成
+    modes: [selfie]
+    face: visible
+    negative: 构图反选：不得特写、不得全身、不得环境人像、不得广角远景、不得人物缩小成风景点缀，人物上半身为画面主体
+    phrase: 胸部以上的胸像构图，人物约占画面八成，肩颈线条与表情是画面重心，手机前置视角；双肩与锁骨完整入画，裁切点在胸部以下
+
+  - id: medium
+    name: 半身
+    en: upper body / waist-up
+    person_ratio: 约三分之二
+    modes: [selfie, scene]
+    face: visible
+    negative: 构图反选：不得特写怼脸、不得全身、不得环境人像、不得广角远景、不得人物缩小成风景点缀，人物为画面主体
+    phrase: 腰部以上的半身构图，人物约占画面三分之二，手臂动作自然入画，身后环境隐约可见；裁切点固定在腰部，双手与手臂完整入画
+
+  - id: medium_wide
+    name: 膝上中景
+    en: cowboy shot / medium shot
+    person_ratio: 约一半
+    modes: [selfie, scene]
+    face: visible
+    negative: 构图反选：不得特写怼脸、不得胸像、不得全身、不得环境人像、不得广角远景、不得人物填满画面，人物与背景各占其位
+    phrase: 膝盖以上的中景构图，人物约占画面一半，上半身穿搭完整呈现，身后环境清晰可辨；膝盖必须完整入画，裁切点在膝盖上方
+
+  - id: full
+    name: 全身
+    en: full body / full shot
+    person_ratio: 约三分之一
+    modes: [selfie, scene]
+    face: hidden
+    negative: 构图反选：不得特写、不得胸像、不得半身、不得怼脸、不得人物填满画面，人物完整入画并保留环境空间
+    phrase: 从头到脚的全身构图，人物完整入画约占画面三分之一，头顶与脚下留出环境空间，景点在人身后展开；头顶与脚尖必须完整可见，全身不得裁切
+
+  - id: wide
+    name: 环境人像
+    en: wide shot / very wide shot / environmental portrait
+    person_ratio: 约四分之一
+    modes: [scene]
+    face: hidden
+    negative: 构图反选：不得特写、不得胸像、不得半身、不得怼脸、不得人物填满画面，人物与地标同框，景为主体人物为辅
+    phrase: 广角环境人像构图，人物完整可辨但只占画面约四分之一，地标景观占据画面主体，人与景同框，她在景中打卡；人物头顶到脚尖完整入画，身形明显小于环境

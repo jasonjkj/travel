@@ -1,8 +1,8 @@
 """图类意图分类引擎（中盒骨架）—— 机制进仓、动作注入。
 
-关键词→意图的机械分类规则顺序敏感、词互斥（迁移自早期版本）；
-目标动作（自拍/相册/真人直发…）全部做成可注入 handler，由调用方注册自己的实现；
-包内只留分类引擎 + 骨架默认（无 handler 时只输出意图标记，不触碰任何外部资源）。
+关键词→意图的机械分类规则顺序敏感、词互斥（迁移自原宿主 image-dispatch.py）；
+目标动作（自拍/相册/真人直发…）全部做成可注入 handler，宿主注册自己的实现；
+仓内只留分类引擎 + 骨架默认（无 handler 时只输出意图标记，不触碰任何宿主资源）。
 
 用法:
   image-dispatch.py <原话>       # 分类 → 调 handler / 输出 INTENT 标记
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 TEXT = [
-    "原话示例：真人照片/真人视频/我的照片 → 真人素材直发；素材库（可「几张」）→ 素材库直取；"
+    "主人可说：真人照片/真人视频/我的照片 → 真人素材直发；素材库（可「几张」）→ 素材库直取；"
     "模特图 → 现抓模特图；肖像/官宣/定妆 → 官方肖像；自拍 → 生成自拍（需景点描述）；"
     "相册 → 翻看相册。",
 ]
@@ -89,7 +89,7 @@ def dispatch(text: str, *, handlers: Optional[dict] = None,
              spot_getter: Optional[Callable[[], dict]] = None) -> int:
     """路由入口：分类 → 调 handlers[intent]；无 handler → 骨架默认输出 INTENT 标记。"""
     if not text:
-        print("ERROR: 需要一句原话作为参数", file=sys.stderr)
+        print("ERROR: 需要主人原话参数", file=sys.stderr)
         print(TEXT[0])
         return 1
     result = classify(text)
@@ -99,7 +99,7 @@ def dispatch(text: str, *, handlers: Optional[dict] = None,
     handler = (handlers or {}).get(result.intent)
     if handler is not None:
         return handler(result)
-    # 骨架默认：只输出意图标记，等调用方注册动作
+    # 骨架默认：只输出意图标记，等宿主注册动作
     print(f"INTENT: {result.intent}")
     if result.count > 1:
         print(f"COUNT: {result.count}")
@@ -113,7 +113,7 @@ def dispatch(text: str, *, handlers: Optional[dict] = None,
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("ERROR: 需要一句原话作为参数", file=sys.stderr)
+        print("ERROR: 需要主人原话参数", file=sys.stderr)
         print(TEXT[0])
         return 1
     text = " ".join(sys.argv[1:])

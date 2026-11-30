@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pool.py — 穿搭池公共模块（唯一来源）。
+"""outfit_pool.py — 穿搭池公共模块（单真源）。
 
 outfit-state.py 与 selfie-gen.py 共用本模块的 load_pools()/roll()，
 消除池子抽取逻辑两份拷贝漂移的风险（2026-09-14 抽公共模块根治）。
@@ -17,7 +17,7 @@ except ImportError:  # PyYAML 缺失时回退空池（调用方自行兜底）
 
 from travel import paths
 
-# 北京时/时段判定唯一来源：NIGHT_HOUR + UTC+8 手算只此一份，杜绝双份拷贝漂移（改边界只改这里）。
+# 北京时/时段判定单真源：NIGHT_HOUR + UTC+8 手算只此一份，杜绝双份拷贝漂移（改边界只改这里）。
 NIGHT_HOUR = 18  # 北京时间 ≥18 点 = night（睡衣）
 
 
@@ -38,7 +38,7 @@ def slot_now(hour=None):
 
 
 def load_pools(pools_file=None):
-    """读穿搭池 yaml（缺省 paths.pools_file()：外部覆盖优先，回落包内置）；缺失/损坏/PyYAML 缺失 → {}"""
+    """读穿搭池 yaml（缺省 paths.pools_file()：宿主覆盖优先，回落包内置）；缺失/损坏/PyYAML 缺失 → {}"""
     if yaml is None:
         return {}
     path = pools_file or str(paths.pools_file())
@@ -50,7 +50,7 @@ def load_pools(pools_file=None):
         return {}
 
 
-# —— 季节判定（北半球）——
+# —— 季节判定（北半球，单真源）——
 _SEASON_OF_MONTH = {1: "春", 2: "春", 3: "春", 4: "夏", 5: "夏", 6: "夏",
                     7: "秋", 8: "秋", 9: "秋", 10: "冬", 11: "冬", 12: "冬"}
 

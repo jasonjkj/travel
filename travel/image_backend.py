@@ -1,11 +1,14 @@
-"""出图端口 + 默认适配器（「内置 + 外部」：内核可独立跑，调用方可注入替换）。
+"""出图端口 + 默认适配器（「内置 + 外部」：内核可独立跑，宿主可注入替换）。
 
 三级兜底（resolve_backend）:
-  1. 调用方显式注入的 ImageBackend（外部扩展，最优先）
-  2. ImagePoolBackend（包 imagepool，可选依赖；装了即用，机制通用零集成耦合）
-  3. SimpleBackend（内置简单图，纯 stdlib 生成 SVG 占位图，保证无后端也能跑通）
+  1. 宿主显式注入的 ImageBackend（外部扩展，最优先）
+  2. ImagePoolBackend（包 imagepool；配置路径可用时）
+  3. SimpleBackend（演示明信片 SVG，保证无 key 也能跑通并看懂是演示）
 """
+from __future__ import annotations
+
 import os
+import textwrap
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, Protocol
@@ -16,7 +19,7 @@ class BackendError(Exception):
 
 
 class ImageBackend(Protocol):
-    """出图调用契约（核内端口，不绑任何具体后端）。返回图片文件路径/URL 列表，长度 == n。"""
+    """出图调用契约。返回图片文件路径/URL 列表，长度 == n。"""
 
     def generate(self, prompt: str, *, size: str = "portrait", n: int = 1,
                  negative: str = "", refs: Optional[dict] = None) -> list[str]:
@@ -32,23 +35,61 @@ def _escape(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def _svg(w: int, h: int, prompt: str, i: int, n: int) -> str:
+def _wrap_lines(text: str, width: int = 18, max_lines: int = 10) -> list[str]:
+    raw = " ".join((text or "").split())
+    if not raw:
+        return ["（无 prompt）"]
+    lines = textwrap.wrap(raw, width=width) or [raw]
+    if len(lines) > max_lines:
+        lines = lines[: max_lines - 1] + [lines[max_lines - 1][: max(1, width - 1)] + "…"]
+    return lines
+
+
+def _svg(w: int, h: int, prompt: str, i: int, n: int, *, title: str = "",
+         subtitle: str = "") -> str:
+    """演示明信片：标明 DEMO，避免被当成坏掉的真图。"""
+    title = title or "travel · 演示明信片"
+    subtitle = subtitle or "无出图 key → SVG 占位（非 CG）"
+    body_lines = _wrap_lines(prompt, width=20 if w < 900 else 28, max_lines=12)
+    line_h = max(28, w // 28)
+    start_y = int(h * 0.38)
+    body = "\n".join(
+        f'  <text x="50%" y="{start_y + idx * line_h}" text-anchor="middle" '
+        f'font-size="{max(18, w // 32)}" fill="#1f2937" font-family="sans-serif">'
+        f'{_escape(line)}</text>'
+        for idx, line in enumerate(body_lines)
+    )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">\n'
-        f'  <rect width="100%" height="100%" fill="#f3f4f6"/>\n'
-        f'  <text x="50%" y="50%" text-anchor="middle" font-size="{w // 18}" '
-        f'fill="#374151" font-family="sans-serif">{_escape(prompt)}</text>\n'
-        f'  <text x="50%" y="62%" text-anchor="middle" font-size="{w // 40}" '
-        f'fill="#9ca3af" font-family="sans-serif">simple {i}/{n}</text>\n'
+        f'  <defs>\n'
+        f'    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">\n'
+        f'      <stop offset="0%" stop-color="#dbeafe"/>\n'
+        f'      <stop offset="100%" stop-color="#fce7f3"/>\n'
+        f'    </linearGradient>\n'
+        f'  </defs>\n'
+        f'  <rect width="100%" height="100%" fill="url(#bg)"/>\n'
+        f'  <rect x="24" y="24" width="{w - 48}" height="{h - 48}" rx="18" '
+        f'fill="#fffaf5" fill-opacity="0.88" stroke="#94a3b8" stroke-width="2"/>\n'
+        f'  <text x="50%" y="92" text-anchor="middle" font-size="{max(28, w // 18)}" '
+        f'font-weight="700" fill="#0f172a" font-family="sans-serif">{_escape(title)}</text>\n'
+        f'  <text x="50%" y="132" text-anchor="middle" font-size="{max(18, w // 36)}" '
+        f'fill="#b45309" font-family="sans-serif">{_escape(subtitle)}</text>\n'
+        f'{body}\n'
+        f'  <text x="50%" y="{h - 72}" text-anchor="middle" font-size="{max(16, w // 40)}" '
+        f'fill="#64748b" font-family="sans-serif">'
+        f'DEMO {i}/{n} · 设 ARK_API_KEY + imagepool.config.json 可真出图</text>\n'
         f'</svg>\n'
     )
 
 
 class SimpleBackend:
-    """内置简单图：纯 stdlib 生成 SVG 占位图，保证内核可独立跑通出图环节。"""
+    """演示明信片 SVG：无 provider key 时的开箱产物（明确标 DEMO）。"""
 
-    def __init__(self, out_dir: Optional[str] = None):
+    def __init__(self, out_dir: Optional[str] = None, *, title: str = "",
+                 subtitle: str = ""):
         self.out_dir = Path(out_dir) if out_dir else Path.home() / ".travel" / "images"
+        self.title = title
+        self.subtitle = subtitle
 
     def generate(self, prompt: str, *, size: str = "portrait", n: int = 1,
                  negative: str = "", refs: Optional[dict] = None) -> list[str]:
@@ -58,17 +99,67 @@ class SimpleBackend:
         files = []
         for i in range(n):
             p = self.out_dir / f"simple-{stamp}-{i}.svg"
-            p.write_text(_svg(w, h, prompt, i + 1, n), encoding="utf-8")
+            p.write_text(
+                _svg(w, h, prompt, i + 1, n, title=self.title, subtitle=self.subtitle),
+                encoding="utf-8",
+            )
             files.append(str(p))
         return files
 
 
-class ImagePoolBackend:
-    """默认真实后端：包 imagepool（可选依赖），需要调用方提供配置路径。
+def find_imagepool_config(explicit: str | None = None) -> str | None:
+    """解析 imagepool 主配置路径；显式 > env > Skill/运行态约定文件名。"""
+    if explicit:
+        p = Path(os.path.expanduser(str(explicit)))
+        if not p.is_absolute():
+            bases = []
+            root = None
+            try:
+                from travel import paths
+                root = paths.skill_root()
+                bases.append(paths.home())
+                if root is not None:
+                    bases.insert(0, root)
+                    bases.append(root.parent)
+            except Exception:
+                pass
+            bases.append(Path.cwd())
+            for base in bases:
+                cand = Path(base) / p
+                if cand.is_file():
+                    return str(cand.resolve())
+        if p.is_file():
+            return str(p.resolve())
+        return str(p)
 
-    config_path：imagepool 主配置 JSON（由调用方注入，或用 env TRAVEL_IMAGEPOOL_CONFIG）。
-    缺配置 → BackendError（resolve_backend 会回落 SimpleBackend，保证内核可独立跑）。
-    """
+    env = os.environ.get("TRAVEL_IMAGEPOOL_CONFIG")
+    if env:
+        ep = Path(os.path.expanduser(env))
+        # 兼容旧契约：env 已设即采用（文件可稍后创建；缺失由 generate 报错）
+        return str(ep.resolve() if ep.exists() else ep)
+
+    try:
+        from travel import paths
+        candidates = []
+        root = paths.skill_root()
+        if root is not None:
+            candidates += [root / "imagepool.config.json", root / "config" / "imagepool.json"]
+        candidates += [
+            paths.home() / "imagepool.config.json",
+            Path.cwd() / "imagepool.config.json",
+        ]
+        for c in candidates:
+            if c.is_file():
+                return str(c.resolve())
+    except Exception:
+        pass
+    return None
+
+
+class ImagePoolBackend:
+    """真实后端：imagepool。缺配置 → BackendError（上层可回落 Simple）。"""
+
+    name = "imagepool"
 
     def __init__(self, config_path: Optional[str] = None, runtime_path: Optional[str] = None,
                  out_dir: str = "."):
@@ -76,11 +167,11 @@ class ImagePoolBackend:
             import imagepool  # noqa: F401
         except ImportError:
             raise BackendError("imagepool 未安装；请 pip install imagepool，或注入自定义 ImageBackend")
-        self.config_path = config_path or os.environ.get("TRAVEL_IMAGEPOOL_CONFIG")
+        self.config_path = find_imagepool_config(config_path)
         if not self.config_path:
             raise BackendError(
-                "缺少 imagepool 配置（config_path 或 env TRAVEL_IMAGEPOOL_CONFIG）；"
-                "零配置请用 SimpleBackend 或注入自定义 ImageBackend")
+                "缺少 imagepool 配置（imagepool.config.json / TRAVEL_IMAGEPOOL_CONFIG）；"
+                "开箱可先看 examples/imagepool.config.json，或走 SimpleBackend 演示")
         self.runtime_path = runtime_path
         self.out_dir = out_dir
 
@@ -107,5 +198,4 @@ def resolve_backend(backend: Optional[ImageBackend] = None) -> ImageBackend:
     try:
         return ImagePoolBackend()
     except BackendError:
-        # imagepool 已装但无配置 → 回落内置简单图（内核缺后端不瘫）
         return SimpleBackend()

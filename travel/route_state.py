@@ -1,4 +1,4 @@
-"""旅行路线状态机（报站推进）—— 机制都在包内，调用方只设 TRAVEL_HOME。
+"""旅行路线状态机（报站推进）—— 机制进仓，宿主只设 TRAVEL_HOME。
 
 状态文件: <TRAVEL_HOME>/travel-state.json（缺省 ~/.travel/travel-state.json）
 路线数据: <TRAVEL_HOME>/routes/*.yaml（缺省回落包内置 travel/routes/）
@@ -76,7 +76,7 @@ def save_state(state):
 
 
 def _sync_route_idx(routes, state):
-    """route_id 为定位依据，route_idx 只是缓存。"""
+    """route_id 为定位真源，route_idx 只是缓存。"""
     rid = state.get("route_id")
     if rid:
         for i, r in enumerate(routes):

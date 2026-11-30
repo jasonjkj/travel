@@ -3,7 +3,7 @@
 
 真实黑盒：以子进程跑 `python -m travel.<入口>`，验证真实退出码 / stdout / 落盘，
 全程 TRAVEL_HOME 指向 tmp_path，剥掉所有 TRAVEL_LLM_* / TRAVEL_IMAGEPOOL_CONFIG，
-强制零配置路径（出图走内置 SimpleBackend），绝不碰 ~/.travel 或任何既有的外部配置。
+强制零配置路径（出图走内置 SimpleBackend），绝不碰宿主 ~/.hermes / ~/.travel。
 """
 import json
 import os
@@ -26,7 +26,7 @@ def run_cli(module, *args, home):
 
 
 def assert_under(path, home):
-    """断言产物落在隔离的数据根之下（没有外溢到其他地方）。"""
+    """断言产物落在隔离的数据根之下（没有外溢到宿主）。"""
     assert Path(path).resolve().is_relative_to(Path(home).resolve())
 
 

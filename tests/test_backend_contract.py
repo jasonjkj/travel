@@ -3,7 +3,7 @@
   ImageBackend 端口签名 / SimpleBackend / ImagePoolBackend / resolve_backend 三级兜底
   + play 注入点把 refs 透传给出图后端。
 
-全部离线、确定性：imagepool 一律用假模块替身，绝不触网、绝不碰你的 ~/.travel。
+全部离线、确定性：imagepool 一律用假模块替身，绝不触网、绝不碰宿主 ~/.travel。
 """
 import builtins
 import inspect

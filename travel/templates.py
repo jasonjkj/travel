@@ -1,6 +1,12 @@
-"""文案/prompt 模板：调用方可整体覆盖；缺省内置中性模板（replace 式渲染，文本含花括号不炸）。"""
+"""文案/prompt 模板：宿主可整体覆盖；缺省内置旅行自拍模板。"""
 DEFAULT_TEMPLATES = {
-    "selfie_prompt": "一张在{spot}的自拍照，{mood}的氛围，{outfit}",
+    "selfie_prompt": (
+        "{persona}。"
+        "场景：{city}·{spot}，氛围{mood}，穿着{outfit}。"
+        "构图：{framing}。"
+        "姿势：{pose}。"
+        "风格：{style}"
+    ),
     "hook_line": "到了{city}，在{spot}，{hook}",
 }
 
@@ -14,7 +20,7 @@ def set_templates(templates: dict) -> None:
 
 
 def render(key: str, **kw) -> str:
-    """按 key 渲染模板；{name} 占位符用 kw 替换；未知 key 返回空串。"""
+    """按 key 渲染；未知占位保留原样；未知 key 返回空串。"""
     tmpl = _templates.get(key, "")
     out = tmpl
     for k, v in kw.items():

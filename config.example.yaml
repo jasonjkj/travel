@@ -1,0 +1,32 @@
+# travel 开箱配置样例。
+#   pip install -e . && python3 scripts/enter.py play
+# 真出图：cp examples/imagepool.config.json imagepool.config.json → 填 model → export ARK_API_KEY=...
+#
+# 角色：默认用包内肖像图+人设；换脸/换人设只改下面 character 覆盖
+
+daily_quota: 2
+
+image:
+  backend: auto
+  imagepool_config:
+
+character:
+  # portrait: /path/to/my-face.png
+  # portrait_dir: refs
+  # persona_file: /path/to/my-persona.yaml
+
+pose:
+  provider: builtin
+  level: 1
+
+framing:
+  provider: builtin
+  mode: selfie
+
+# 外部切口（可选）
+# hooks:
+#   mood:                         # 拼模板前；返回 str 或 {mood: str}
+#     - /path/to/travel_mood_hook.py:mood
+#   before_prompt:
+#     - examples.hooks_enrich:before_prompt
+#   after_image: []

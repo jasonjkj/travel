@@ -1,20 +1,25 @@
-"""玩法循环编排（大盒·独立游戏内核）：报站 → 穿搭 → 自拍出图 → 相册记录。
+"""玩法循环编排：报站 → 穿搭 → 工艺词表 → 自拍出图 → 相册。
 
-零配置可独立跑：SimpleBackend 内置简单图 + 随机情绪 + 内置中性模板 + 规则兜底穿搭。
-调用方可通过注入点整体替换：image_backend / refs_provider / mood_provider / llm_client。
-玩法流程参考原 selfie-gen.py：状态采集（穿搭/人设/景别）→ 拼 prompt → 出图 → 相册落盘。
+开箱：无 key → 演示明信片 SVG（明确 DEMO）；有 imagepool.config.json + key → 真出图。
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-from travel import album, mood, outfit, paths, refs, route_state, templates
-from travel.image_backend import SimpleBackend
+from travel import album, character, config as config_mod, craft, hooks, mood, outfit, paths, route_state, templates
+from travel.image_backend import (
+    BackendError,
+    ImagePoolBackend,
+    SimpleBackend,
+    find_imagepool_config,
+    resolve_backend,
+)
+
 
 
 def _current_station():
-    """读当前站（route_state 机制内嵌，不调 CLI）。旅行未开始 → 随机起点。"""
     routes = route_state.load_routes()
     state = route_state.load_state()
     if state is None:
@@ -24,19 +29,18 @@ def _current_station():
     return route_state.get_current(routes, state)
 
 
-def checkin_brief(*, mood_provider=None, llm_client=None, pools_file=None) -> dict:
-    """报站组合产出（BFF 接口）：当前站 + 当日穿搭 + 情绪，一步返回。
-
-    上层的 selfie-invite / location 拦截器等调用方调一次拿全上下文，
-    套自家话术模板即可——调用方不用自己拼两步，也不用 import 包内部模块。
-    """
+def checkin_brief(*, mood_provider=None, llm_client=None, pools_file=None,
+                  cfg: dict | None = None) -> dict:
+    cfg = cfg if cfg is not None else config_mod.load_config()
     station = _current_station()
     o = outfit.get_outfit(scene_ctx=station.get("spot", ""),
                           llm_client=llm_client, pools_file=pools_file)
     return {
         "station": station,
         "outfit": o,
-        "mood": mood.roll_mood(mood_provider),
+        "mood": mood.resolve_mood(
+            provider=mood_provider, cfg=cfg,
+            ctx={"station": station, "outfit": o, "cfg": cfg}),
         "route": station.get("route_id", ""),
         "city": station.get("city", ""),
         "spot": station.get("spot", ""),
@@ -44,34 +48,160 @@ def checkin_brief(*, mood_provider=None, llm_client=None, pools_file=None) -> di
     }
 
 
-def play(*, image_backend=None, refs_provider=None, mood_provider=None,
-         llm_client=None, out_dir=None, dry_run=False) -> dict:
-    """跑一个玩法循环，返回本轮产出 dict。注入点缺省全兜底。
+def _backend_label(backend) -> str:
+    if isinstance(backend, SimpleBackend):
+        return "simple"
+    if isinstance(backend, ImagePoolBackend):
+        return "imagepool"
+    return type(backend).__name__
 
-    零配置独立跑：内置 SimpleBackend 出图落 TRAVEL_HOME/album（与相册索引一致）。
-    调用方注入 image_backend（如 ImagePoolBackend）可整体替换出图后端。
+
+def _backend_from_config(cfg: dict, out_dir: str | None, *, city: str = "", spot: str = ""):
+    section = cfg.get("image") or {}
+    kind = (section.get("backend") or "auto").lower()
+    album_path = out_dir or str(paths.album_dir())
+    demo = SimpleBackend(
+        out_dir=album_path,
+        title=f"{city} · {spot}".strip(" ·") or "travel · 演示明信片",
+        subtitle="无出图 key → SVG 演示（非 CG）",
+    )
+    ip_cfg = find_imagepool_config(section.get("imagepool_config"))
+
+    if kind == "simple":
+        return demo
+    if kind == "imagepool":
+        return ImagePoolBackend(config_path=ip_cfg, out_dir=album_path)
+    # auto
+    if ip_cfg:
+        try:
+            return ImagePoolBackend(config_path=ip_cfg, out_dir=album_path)
+        except BackendError:
+            return demo
+    try:
+        b = resolve_backend()
+    except Exception:
+        return demo
+    if isinstance(b, SimpleBackend):
+        b.out_dir = Path(album_path)
+        b.title = demo.title
+        b.subtitle = demo.subtitle
+        return b
+    if isinstance(b, ImagePoolBackend):
+        b.out_dir = album_path
+    return b
+
+
+def play(*, image_backend=None, refs_provider=None, mood_provider=None,
+         llm_client=None, out_dir=None, dry_run=False, cfg: dict | None = None,
+         hooks_mood=None, hooks_before_prompt=None, hooks_after_image=None) -> dict:
+    """hooks_*：额外 callable 或 entry 列表（先于同名 config.hooks）。
+
+    心情顺序：mood_provider → hooks.mood → 随机；再拼模板；再 before_prompt。
     """
-    if image_backend is not None:
-        backend = image_backend
-    else:
-        backend = SimpleBackend(out_dir=out_dir or str(paths.album_dir()))
+    cfg = cfg if cfg is not None else config_mod.load_config()
+
     station = _current_station()
     spot = station.get("spot", "")
     city = station.get("city", "")
     hook = station.get("hook", "")
 
+    if image_backend is not None:
+        backend = image_backend
+    else:
+        backend = _backend_from_config(cfg, out_dir, city=city, spot=spot)
+
     o = outfit.get_outfit(scene_ctx=spot, llm_client=llm_client)
-    mood_word = mood.roll_mood(mood_provider)
-    refs_map = refs.load_refs(refs_provider)
+    ch = character.load_character(cfg)
+    if refs_provider is not None:
+        refs_map = refs_provider() or {}
+    else:
+        refs_map = (
+            {"portrait": ch["portrait"], "images": ch.get("images") or []}
+            if ch.get("portrait") else {}
+        )
+    framing = craft.roll_framing(cfg)
+    pose = craft.roll_pose(cfg, shot_id=(framing or {}).get("id"))
+
+    mood_word = mood.resolve_mood(
+        provider=mood_provider,
+        cfg=cfg,
+        hooks_mood=hooks_mood,
+        ctx={"station": station, "outfit": o, "character": ch, "cfg": cfg},
+    )
 
     prompt = templates.render(
-        "selfie_prompt", spot=spot, city=city, mood=mood_word, outfit=o.get("outfit", ""))
+        "selfie_prompt",
+        persona=ch.get("prompt") or ch.get("name") or "旅人",
+        style=ch.get("style") or "生活感旅行自拍",
+        spot=spot,
+        city=city,
+        mood=mood_word,
+        outfit=o.get("outfit", ""),
+        framing=(framing or {}).get("phrase") or "半身自然构图",
+        pose=(pose or {}).get("phrase") or "自然站姿",
+    )
+    neg = ch.get("negative") or ""
+    if framing and framing.get("negative"):
+        neg = (neg + "；" + framing["negative"]).strip("；")
+
+    ctx = {
+        "station": station,
+        "outfit": o,
+        "mood": mood_word,
+        "character": ch,
+        "framing": framing,
+        "pose": pose,
+        "prompt": prompt,
+        "negative": neg,
+        "refs": refs_map,
+        "prompt_append": [],
+        "extras": {},
+        "cfg": cfg,
+        "dry_run": dry_run,
+    }
+    extra_before = hooks_before_prompt
+    if extra_before is not None and not isinstance(extra_before, list):
+        extra_before = [extra_before]
+    hooks.run_hooks("before_prompt", ctx, cfg=cfg, extra=extra_before)
+    prompt = hooks.apply_prompt_appends(ctx.get("prompt") or prompt, ctx)
+    neg = ctx.get("negative") if ctx.get("negative") is not None else neg
+    extras = ctx.get("extras") or {}
 
     photo = None
+    image_note = None
+    label = _backend_label(backend)
     if not dry_run:
-        files = backend.generate(prompt, refs=refs_map or None, size="portrait", n=1)
+        try:
+            files = backend.generate(
+                prompt, refs=refs_map or None, size="portrait", n=1, negative=neg)
+        except Exception as e:
+            if isinstance(backend, SimpleBackend):
+                raise
+            album_path = out_dir or str(paths.album_dir())
+            demo = SimpleBackend(
+                out_dir=album_path,
+                title=f"{city} · {spot}".strip(" ·") or "travel · 演示明信片",
+                subtitle=f"出图失败已降级 DEMO：{e}",
+            )
+            files = demo.generate(prompt, size="portrait", n=1, negative=neg)
+            label = "simple"
+            image_note = f"imagepool 失败，已降级演示 SVG：{e}"
+            print(f"WARN {image_note}", file=sys.stderr)
+        else:
+            if label == "simple":
+                image_note = (
+                    "演示模式（SVG）。真出图：cp examples/imagepool.config.json "
+                    "imagepool.config.json → 填 model → export ARK_API_KEY=..."
+                )
+                print(f"WARN {image_note}", file=sys.stderr)
         photo = files[0] if files else None
         if photo:
+            ctx["photo"] = photo
+            extra_after = hooks_after_image
+            if extra_after is not None and not isinstance(extra_after, list):
+                extra_after = [extra_after]
+            hooks.run_hooks("after_image", ctx, cfg=cfg, extra=extra_after)
+            photo = ctx.get("photo") or photo
             meta = {"spot": spot, "route": station.get("route_id", ""),
                     "city": city, "date": route_state.TODAY,
                     "intro": templates.render("hook_line", city=city, spot=spot, hook=hook)}
@@ -81,8 +211,16 @@ def play(*, image_backend=None, refs_provider=None, mood_provider=None,
         "station": station,
         "outfit": o,
         "mood": mood_word,
+        "persona": ch.get("name"),
+        "portrait": ch.get("portrait"),
+        "portrait_source": ch.get("portrait_source"),
+        "framing": (framing or {}).get("id"),
+        "pose": (pose or {}).get("id"),
         "prompt": prompt,
+        "extras": extras or None,
         "photo": photo,
+        "image_backend": label if not dry_run else None,
+        "image_note": image_note,
         "album_meta": {"spot": spot, "route": station.get("route_id", ""),
                        "city": city, "date": route_state.TODAY} if photo else None,
     }
@@ -94,6 +232,8 @@ def main(argv=None) -> int:
     p.add_argument("--brief", action="store_true", help="只报站组合产出（station+outfit+mood），不推进不出图")
     p.add_argument("--dry-run", action="store_true", help="只报站+穿搭+拼 prompt，不出图")
     p.add_argument("--out-dir", default=None, help="出图落盘目录（缺省 TRAVEL_HOME/album）")
+    p.add_argument("--media", action="store_true",
+                   help="出图成功时额外打印 MEDIA:<绝对路径>（Skill/网关协议）")
     args = p.parse_args(argv)
     try:
         result = checkin_brief() if args.brief else play(dry_run=args.dry_run, out_dir=args.out_dir)
@@ -103,6 +243,8 @@ def main(argv=None) -> int:
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.media and result.get("photo"):
+        print(f"MEDIA:{os.path.abspath(result['photo'])}")
     return 0
 
 

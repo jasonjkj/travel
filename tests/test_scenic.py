@@ -1,11 +1,6 @@
-"""travel.scenic 兼容壳冒烟（实现在 imagepool/scenic，引擎细节用例在 imagepool 侧）。
-
-imagepool 是 optional extra：没装就跳过（`pip install "travel[imagepool]"` 后可跑）。
-"""
-import pytest
-
-ip_scenic = pytest.importorskip("imagepool.scenic", reason="需要 optional extra: travel[imagepool]")
-import travel.scenic as scenic  # noqa: E402
+"""travel.scenic 兼容壳冒烟（真源已迁 imagepool/scenic，引擎细节用例在 imagepool 侧）。"""
+import imagepool.scenic as ip_scenic
+import travel.scenic as scenic
 
 
 def test_modules_same_source():
@@ -26,7 +21,7 @@ def test_all_exports_unchanged():
 
 
 def test_iter_candidates_usable(monkeypatch):
-    # 假 provider 走内置表注入，跑通「壳 → 引擎实现 → 候选归一化」一段
+    # 假 provider 走内置表注入，跑通「壳 → 真源引擎 → 候选归一化」一段
     monkeypatch.setitem(scenic.engine._BUILTINS, "fake",
                         lambda q, c, o: ["http://x.example/1.jpg",
                                          {"ref": "/tmp/x.jpg", "local": True}])

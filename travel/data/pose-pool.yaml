@@ -1,0 +1,1214 @@
+# travel 内核姿势池快照（通用 phrase 数据；2026-11-30 自宿主 creation/pose 快照）
+# 与 framing 池平级：景别管画面，姿势管身体怎么摆。知秋专属逻辑不在本文件。
+#
+# 每维各管一事，铁律：姿势只写身体怎么摆，不写表情（归 expression）、
+# 不写穿搭（归 wardrobe）、不写景别占比（归 framing）——防止旋钮打架。
+#
+# 字段：
+#   shots       兼容景别档 id（对齐 framing-pool.yaml：closeup/bust/medium/medium_wide/full/wide）
+#   slot        body 大姿态(medium+) / head 视线唇(closeup|bust) / hands 手部(closeup~medium)
+#   moods       兼容情绪桶 id（对齐 expression-pool.yaml：playful/tender/lazy/fierce/teasing/sharp/deep）
+#   valence     活力档 高/中/低；抽姿势时须与该 mood 的活力域兼容（高不挂 deep/sharp 等）
+#   level       1 日常 / 2 亲密暗示（单人、姿态暗示、不露骨）；L2 默认关，宿主按场景开
+#   hands_busy  body 占用双臂时 true → 组合时跳过 hands 槽，防「抱膝+比心」这类矛盾
+#   phrase      喂 Seedream 的中文自然语言短语（英文 tag 仅注释溯源，不进 prompt）
+#
+# 抽取（pose_engine.roll_pose）：
+#   S0 精确：mood + shot + level → body（中景以上）→ head/hands（近景）
+#   S1 组合：中景以上 body + hands（body 未占手时），近景 head 或 hands 单条
+#   S2 降级：景别放宽 1 档 → mood 邻近借位（valence 双重校验）
+#   S3 兜底：无匹配 → None（不写姿势节，绝不阻塞出图）
+# 红线（2026-09-20 复核）：只产文字姿势短语；禁止「真人图当姿势参考」任何入口。
+
+version: 3
+
+poses:
+
+  - id: sit-step
+    name: 坐台阶
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [lazy, tender, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 屈膝坐在台阶上，双腿斜放
+  - id: cross-leg-sit
+    name: 盘腿坐
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, deep, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 坐在地上，双腿盘起
+  - id: hug-knees
+    name: 抱膝坐
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [deep, tender, lazy]
+    valence: 低
+    hands_busy: true
+    phrase: 坐地双膝收向胸口，双臂环住小腿
+  - id: side-sit
+    name: 侧坐撑地
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, tender, teasing]
+    valence: 中
+    hands_busy: true
+    phrase: 侧坐在地，双腿斜向一侧，一手撑地
+  - id: lean-wall
+    name: 靠墙站立
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [lazy, teasing, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 肩背贴墙站立，一条腿微屈
+  - id: walk
+    name: 行走抓拍
+    level: 1
+    slot: body
+    shots: [medium_wide, full, wide]
+    moods: [fierce, playful]
+    valence: 高
+    hands_busy: false
+    phrase: 迈步向前，手臂自然摆动
+  - id: run
+    name: 奔跑
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [fierce, playful]
+    valence: 高
+    hands_busy: false
+    phrase: 身体前倾奔跑，头发和衣摆被风带起
+  - id: jump
+    name: 跳跃
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [fierce, playful]
+    valence: 高
+    hands_busy: true
+    phrase: 双脚离地跳起，双臂上扬
+  - id: arms-up
+    name: 张开双臂
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [fierce, playful]
+    valence: 高
+    hands_busy: true
+    phrase: 双臂向上张开伸展
+  - id: lie-grass
+    name: 草地平躺
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [lazy, tender, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 平躺在草地上，四肢自然摊开
+  - id: squat
+    name: 蹲姿
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [playful, sharp, lazy]
+    valence: 中
+    hands_busy: true
+    phrase: 蹲下，膝盖并拢，手臂搭在膝上
+  - id: selfie
+    name: 举机自拍
+    level: 1
+    slot: body
+    shots: [medium]
+    moods: [playful, fierce]
+    valence: 高
+    hands_busy: true
+    phrase: 单手把手机举到面前，另一手扶稳
+  - id: lie-bed
+    name: 仰卧床上
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, teasing, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 平躺在床上，头发散在枕边
+  - id: side-lie
+    name: 侧卧
+    level: 2
+    slot: body
+    shots: [full, wide]
+    moods: [lazy, teasing, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 侧躺，一条腿屈起叠在另一条上
+  - id: prone-propped
+    name: 趴卧撑肘
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, teasing, playful]
+    valence: 中
+    hands_busy: true
+    phrase: 趴着用手肘撑起上半身
+  - id: kneel-butt
+    name: 跪趴
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [teasing, sharp, lazy]
+    valence: 中
+    hands_busy: true
+    phrase: 跪趴在地，腰背下压，臀部抬高
+  - id: duck-sit
+    name: 鸭子坐
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [playful, tender, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 双膝向内并拢坐下，小腿向外翻
+  - id: straddle
+    name: 跨坐
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [teasing, sharp]
+    valence: 中
+    hands_busy: true
+    phrase: 跨坐在椅子或矮墙上，双腿分开
+  - id: palms-wall
+    name: 手掌贴墙
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [teasing, sharp]
+    valence: 中
+    hands_busy: true
+    phrase: 双手掌心贴墙，身体前倾
+  - id: tilt-head
+    name: 歪头
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [playful, tender, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 头向一侧轻歪
+  - id: side-glance
+    name: 四分之三侧颜
+    level: 1
+    slot: head
+    shots: [closeup]
+    moods: [sharp, deep, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 脸转向一侧呈四分之三侧颜
+  - id: low-gaze
+    name: 垂眸
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [deep, tender, lazy]
+    valence: 低
+    hands_busy: false
+    phrase: 下巴微收，视线垂向下方
+  - id: chin-up
+    name: 仰头
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [sharp, fierce, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 下巴抬高，视线越过镜头
+  - id: bite-lip
+    name: 咬唇
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [teasing, lazy, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 下唇被牙齿轻轻咬住
+  - id: lick-lip
+    name: 舔唇
+    level: 2
+    slot: head
+    shots: [closeup]
+    moods: [teasing, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 舌尖轻轻扫过嘴唇
+  - id: tongue-out
+    name: 吐舌
+    level: 2
+    slot: head
+    shots: [closeup]
+    moods: [playful, fierce]
+    valence: 高
+    hands_busy: false
+    phrase: 舌尖微微探出唇外
+  - id: bite-hair-strand
+    name: 咬发丝
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [teasing, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 一缕发丝叼在齿间
+  - id: tuck-hair
+    name: 撩发
+    level: 1
+    slot: hands
+    shots: [closeup, bust, medium]
+    moods: [tender, teasing, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 一只手把发丝撩到耳后
+  - id: hand-cheek
+    name: 托腮
+    level: 1
+    slot: hands
+    shots: [closeup, bust, medium]
+    moods: [tender, lazy, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 一只手托住脸颊
+  - id: hand-hip
+    name: 叉腰
+    level: 1
+    slot: hands
+    shots: [medium, medium_wide]
+    moods: [sharp, fierce, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 单手叉腰，肘部外展
+  - id: hand-pocket
+    name: 手插口袋
+    level: 1
+    slot: hands
+    shots: [medium, medium_wide]
+    moods: [lazy, sharp, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 一只手插进外套口袋
+  - id: peace
+    name: 比耶
+    level: 1
+    slot: hands
+    shots: [closeup, bust, medium]
+    moods: [playful, fierce]
+    valence: 高
+    hands_busy: false
+    phrase: 一只手在脸侧比出剪刀手
+  - id: hand-heart
+    name: 比心
+    level: 1
+    slot: hands
+    shots: [bust, medium]
+    moods: [playful, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 双手在胸前比出心形
+  - id: wave
+    name: 挥手
+    level: 1
+    slot: hands
+    shots: [medium, medium_wide]
+    moods: [playful, fierce]
+    valence: 高
+    hands_busy: false
+    phrase: 一只手抬到肩高朝镜头挥动
+  - id: back-of-hand-mouth
+    name: 掩唇
+    level: 1
+    slot: hands
+    shots: [closeup, bust, medium]
+    moods: [tender, playful, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 手背轻掩唇角
+  - id: cover-half-face
+    name: 手遮半脸
+    level: 1
+    slot: hands
+    shots: [closeup, bust]
+    moods: [playful, tender, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 手掌侧挡在脸旁，只露出一只眼
+  - id: finger-lips
+    name: 指尖抵唇
+    level: 2
+    slot: hands
+    shots: [closeup, bust]
+    moods: [teasing, playful, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 食指竖直抵在唇前
+  - id: hand-thigh
+    name: 手放大腿
+    level: 2
+    slot: hands
+    shots: [medium, medium_wide]
+    moods: [teasing, sharp, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 手掌平放在自己大腿上
+  - id: touch-collarbone
+    name: 摸锁骨
+    level: 2
+    slot: hands
+    shots: [closeup, bust]
+    moods: [teasing, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 指尖沿锁骨划过
+  - id: tug-hem
+    name: 扯衣角
+    level: 2
+    slot: hands
+    shots: [bust, medium]
+    moods: [tender, teasing]
+    valence: 低
+    hands_busy: false
+    phrase: 手指捏住衣角往下拽
+  - id: unbutton
+    name: 解扣子
+    level: 2
+    slot: hands
+    shots: [bust, medium]
+    moods: [teasing, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 指尖解开一颗纽扣
+  - id: strap-slip
+    name: 肩带滑落
+    level: 2
+    slot: hands
+    shots: [closeup, bust]
+    moods: [teasing, tender, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 一侧肩带滑到臂弯
+  - id: lean-railing
+    name: 倚栏
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [lazy, tender, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 前臂搭在栏杆上，身体前倾倚住
+  - id: weight-shift-stand
+    name: 重心偏移
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [sharp, lazy, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 双脚与肩同宽，一侧胯顶高重心偏移
+  - id: one-leg-stand
+    name: 单腿站
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [playful, fierce]
+    valence: 高
+    hands_busy: false
+    phrase: 单腿立定，另一条腿屈膝抬到身前
+  - id: cross-leg-stand
+    name: 交叉腿站
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [sharp, teasing, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 双腿在脚踝处交叉站定，重心收在中线
+  - id: tiptoe-stand
+    name: 踮脚站
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [fierce, playful]
+    valence: 高
+    hands_busy: false
+    phrase: 踮起脚尖站直，身体向上拔高
+  - id: chair-cross-leg
+    name: 二郎腿坐
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [sharp, teasing, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 坐在椅上，一条腿横搭在另一条膝盖上
+  - id: seiza
+    name: 正坐
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [deep, tender, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 双膝并拢跪坐，小腿贴地，上身挺直
+  - id: floor-wall-sit
+    name: 靠墙坐地
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [lazy, deep, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 后背贴墙坐地，双腿并拢向前伸直
+  - id: kneel-one-leg
+    name: 单膝跪
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [sharp, fierce, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 一条腿屈膝跪地，另一条腿脚掌撑在身前
+  - id: spin-turn
+    name: 旋身转体
+    level: 1
+    slot: body
+    shots: [medium_wide, full, wide]
+    moods: [playful, fierce]
+    valence: 高
+    hands_busy: false
+    phrase: 以一脚为轴旋身转体，肩臂随惯性甩开
+  - id: bend-forward
+    name: 俯身前折
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, playful, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 上身前折，臀部后推，双腿并拢伸直
+  - id: lean-back-sit
+    name: 后仰撑手
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [teasing, lazy, fierce]
+    valence: 中
+    hands_busy: true
+    phrase: 坐地双腿前伸，上身后仰，双手撑在身后
+  - id: side-elbow-lying
+    name: 侧躺支肘
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, teasing]
+    valence: 中
+    hands_busy: true
+    phrase: 侧卧以肘撑起上身，双腿交叠
+  - id: prone-calf-raise
+    name: 趴卧翘腿
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [playful, lazy, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 趴卧，小腿向后翘起，腰背微塌
+  - id: sofa-curl
+    name: 沙发蜷卧
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, tender]
+    valence: 低
+    hands_busy: true
+    phrase: 侧蜷在沙发上，双膝收向腹部，双臂环膝
+  - id: bed-incline
+    name: 床头斜倚
+    level: 2
+    slot: body
+    shots: [medium, medium_wide]
+    moods: [teasing, lazy, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 半躺靠在床头，上身斜倚，双腿伸展
+  - id: seiza-lean-back
+    name: 跪坐后仰
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [teasing, lazy]
+    valence: 中
+    hands_busy: true
+    phrase: 双膝并拢跪坐，上身后仰，双手撑在身后
+  - id: kneel-forearm
+    name: 跪趴撑臂
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [teasing, deep]
+    valence: 中
+    hands_busy: true
+    phrase: 前臂撑地跪趴，胸口贴近地面
+  - id: legs-apart-sit
+    name: 分腿坐地
+    level: 2
+    slot: body
+    shots: [full, medium_wide]
+    moods: [teasing, lazy, sharp]
+    valence: 中
+    hands_busy: true
+    phrase: 坐地双腿向两侧分开，双手撑在体侧
+  - id: inward-sit
+    name: 内八坐姿
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [playful, tender, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 双膝并拢内扣，小腿向内收拢，脚尖内扣
+  - id: back-to-wall
+    name: 背贴墙面
+    level: 2
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [lazy, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 后背贴墙，双膝并拢屈起，身体缓缓下滑
+  - id: shoulder-wall-lean
+    name: 肩背抵墙
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [sharp, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 侧身站立，肩背抵墙，一条腿屈起踩墙
+  - id: leg-raise-stand
+    name: 单腿抬高
+    level: 2
+    slot: body
+    shots: [full, wide]
+    moods: [fierce, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 单腿站立，另一条腿抬到腰高
+  - id: legs-over-head
+    name: 抬腿过头
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [playful, teasing]
+    valence: 高
+    hands_busy: false
+    phrase: 仰卧，双腿抬过头顶，腰背离地
+  - id: arch-kneel
+    name: 跪姿拱背
+    level: 2
+    slot: body
+    shots: [medium_wide, full]
+    moods: [teasing, fierce, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 双膝跪立，胸口下沉，腰背拱起
+  - id: direct-gaze
+    name: 直视
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [sharp, fierce, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 双眼平视镜头，目光不闪避
+  - id: gaze-distance
+    name: 远眺
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [deep, tender, lazy]
+    valence: 低
+    hands_busy: false
+    phrase: 视线放远，落在远处地平线
+  - id: closed-eyes
+    name: 闭目
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [tender, deep, lazy]
+    valence: 低
+    hands_busy: false
+    phrase: 双眼轻轻闭合，睫毛垂下
+  - id: look-back
+    name: 回眸
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [teasing, tender, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 头微侧回，目光越过肩膀
+  - id: lips-pressed
+    name: 抿唇
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [deep, sharp, tender]
+    valence: 低
+    hands_busy: false
+    phrase: 双唇轻抿成一条线
+  - id: lips-parted
+    name: 微启唇
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [tender, lazy, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 唇微微分开，气息很轻
+  - id: lip-tuck-in
+    name: 内抿下唇
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [tender, deep, lazy]
+    valence: 低
+    hands_busy: false
+    phrase: 下唇向内收，贴住齿列
+  - id: full-profile
+    name: 全侧脸
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [sharp, deep, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 脸完全转向一侧，只见轮廓
+  - id: bite-upper-lip
+    name: 咬上唇
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [teasing, tender, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 上唇被齿尖轻轻咬住
+  - id: pout-lip
+    name: 微撅唇
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [playful, teasing, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 嘴唇向前微撅
+  - id: lip-suck
+    name: 含下唇
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [teasing, tender, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 双唇把下唇含住
+  - id: soft-exhale
+    name: 轻吐气
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [tender, lazy, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 唇间轻轻吐出一口气
+  - id: upward-gaze
+    name: 上目线
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [teasing, tender, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 下巴略低，眼珠向上抬
+  - id: half-lidded
+    name: 半阖眼
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [lazy, teasing, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 眼睑半垂，目光从缝里透出
+  - id: eye-corner-lift
+    name: 眼尾上挑
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [sharp, teasing, fierce]
+    valence: 中
+    hands_busy: false
+    phrase: 眼尾微微上挑，目光斜挑
+  - id: hair-tip-lip
+    name: 发梢贴唇
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [tender, lazy, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 发梢垂落，贴在下唇边
+  - id: blow-hair
+    name: 吹开碎发
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [playful, lazy, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 轻轻吹开唇边碎发
+  - id: hair-sweep-back
+    name: 拨发
+    level: 1
+    slot: hands
+    shots: [closeup, bust, medium]
+    moods: [lazy, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 指尖从额前把碎发往后拨
+  - id: hair-twirl
+    name: 卷发
+    level: 1
+    slot: hands
+    shots: [closeup, bust]
+    moods: [playful, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 手指绕着发尾慢慢打转
+  - id: hair-over-shoulder
+    name: 拢发
+    level: 1
+    slot: hands
+    shots: [bust, medium]
+    moods: [tender, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 一只手把长发拢到一侧肩前
+  - id: chin-touch
+    name: 摸下巴
+    level: 1
+    slot: hands
+    shots: [closeup, bust]
+    moods: [sharp, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 指节轻轻蹭过自己的下巴
+  - id: cheek-brush
+    name: 蹭脸
+    level: 1
+    slot: hands
+    shots: [closeup, bust]
+    moods: [tender, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 手背轻轻蹭过脸颊
+  - id: cross-shoulder
+    name: 搭肩
+    level: 1
+    slot: hands
+    shots: [bust, medium]
+    moods: [lazy, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 一只手搭在另一侧肩头
+  - id: belt-hook
+    name: 勾腰带
+    level: 1
+    slot: hands
+    shots: [medium]
+    moods: [sharp, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 拇指勾住裤腰边缘
+  - id: arms-folded
+    name: 抱臂
+    level: 1
+    slot: hands
+    shots: [bust, medium]
+    moods: [sharp, fierce]
+    valence: 中
+    hands_busy: false
+    phrase: 双臂在胸前交叠抱拢
+  - id: palms-together
+    name: 合十
+    level: 1
+    slot: hands
+    shots: [bust, medium]
+    moods: [tender, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 双手在胸前轻轻合拢
+  - id: lip-stroke
+    name: 抚唇
+    level: 2
+    slot: hands
+    shots: [closeup]
+    moods: [teasing, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 指腹沿下唇轻轻滑过
+  - id: palm-neck
+    name: 贴颈
+    level: 2
+    slot: hands
+    shots: [closeup, bust]
+    moods: [teasing, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 掌心贴住耳后的颈侧
+  - id: nape-press
+    name: 抚后颈
+    level: 2
+    slot: hands
+    shots: [closeup, bust]
+    moods: [teasing, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 手掌覆在颈后
+  - id: collar-pull
+    name: 拉领口
+    level: 2
+    slot: hands
+    shots: [closeup, bust, medium]
+    moods: [teasing, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 手指勾住领口往下拉
+  - id: hem-slide
+    name: 探衣摆
+    level: 2
+    slot: hands
+    shots: [bust, medium]
+    moods: [teasing, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 指尖从衣摆下方探进去
+  - id: waist-press
+    name: 贴腰
+    level: 2
+    slot: hands
+    shots: [medium]
+    moods: [teasing, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 掌心贴着腰线一侧
+  - id: back-view
+    name: 背影回望
+    level: 1
+    slot: body
+    shots: [medium_wide, full, wide]
+    moods: [deep, sharp, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 背对镜头，只把头微微侧转回望
+  - id: gaze-horizon
+    name: 伫立远望
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [tender, deep, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 站在高处，双手垂在身侧，望向远处地平线
+  - id: beach-stroll
+    name: 沙滩漫步
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [tender, lazy, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 沿着水线慢慢走，脚步随意
+  - id: rail-lean-far
+    name: 倚栏远眺
+    level: 1
+    slot: body
+    shots: [medium_wide, full, wide]
+    moods: [lazy, teasing, tender]
+    valence: 中
+    hands_busy: true
+    phrase: 前臂搭在栏杆上，身体靠住，望向远方
+  - id: rock-sit-far
+    name: 坐礁石
+    level: 1
+    slot: body
+    shots: [medium_wide, full, wide]
+    moods: [deep, tender, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 侧坐在礁石上，双腿垂向下方
+  - id: back-sea
+    name: 面海而立
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [deep, sharp, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 背对镜头站定，面朝海面，双臂自然垂放
+  - id: sky-look
+    name: 仰头望天
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [sharp, fierce, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 站直，双手垂放，仰头望向天空
+  - id: step-down
+    name: 下台阶
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [teasing, sharp, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 一脚踩在下一级台阶上，重心前移
+  - id: side-stand-far
+    name: 侧身立定
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [teasing, sharp, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 侧身站定，一条腿微微向前
+  - id: brow-up-gaze
+    name: 扬眉直视
+    level: 1
+    slot: head
+    shots: [closeup, bust]
+    moods: [fierce, playful]
+    valence: 高
+    hands_busy: false
+    phrase: 眉梢上扬，下巴微抬，眼睛睁大直视镜头
+  - id: fist-chest
+    name: 握拳胸前
+    level: 1
+    slot: hands
+    shots: [bust, medium]
+    moods: [fierce, playful]
+    valence: 高
+    hands_busy: false
+    phrase: 双手握拳收到胸前，手肘收紧
+  - id: shoulder-drop-far
+    name: 单肩下沉
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [teasing, sharp, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 站定，一侧肩膀下沉，重心落在一条腿上
+  - id: chin-rest
+    name: 托下巴
+    level: 1
+    slot: hands
+    shots: [closeup, bust]
+    moods: [sharp, deep, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 指尖轻抵下巴，头略低、目光上抬看向镜头
+  - id: finger-twirl
+    name: 绕发
+    level: 1
+    slot: hands
+    shots: [bust, medium]
+    moods: [teasing, playful, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 指尖绕着一缕发丝把玩
+  - id: finger-chin
+    name: 点下巴思考
+    level: 1
+    slot: hands
+    shots: [closeup, bust, medium]
+    moods: [sharp, deep, playful]
+    valence: 中
+    hands_busy: false
+    phrase: 食指轻点下巴作思考状
+  - id: hug-cup
+    name: 捧杯
+    level: 1
+    slot: hands
+    shots: [medium]
+    moods: [tender, lazy, deep]
+    valence: 中
+    hands_busy: false
+    phrase: 双手捧着杯子收在胸前，微微低头看杯口
+  - id: arms-fold
+    name: 双臂交叠
+    level: 1
+    slot: hands
+    shots: [bust, medium]
+    moods: [sharp, deep, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 双臂自然交叠在身前
+  - id: lean-in
+    name: 前倾凑近
+    level: 1
+    slot: body
+    shots: [medium, medium_wide]
+    moods: [teasing, playful, fierce]
+    valence: 中
+    hands_busy: false
+    phrase: 上身向镜头方向微微前倾
+  - id: both-hair
+    name: 双手拢发
+    level: 1
+    slot: hands
+    shots: [medium]
+    moods: [tender, playful, teasing]
+    valence: 中
+    hands_busy: false
+    phrase: 双手抬起向后拢住长发
+  - id: shoulder-look
+    name: 侧身回眸
+    level: 1
+    slot: body
+    shots: [medium, medium_wide, full]
+    moods: [teasing, sharp, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 身体侧向镜头，只回头看向镜头
+  - id: lean-rail
+    name: 倚靠
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, teasing, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 侧身倚在栏杆或墙面上，重心交给支撑物
+  - id: arms-cross-side
+    name: 抱臂侧望
+    level: 1
+    slot: body
+    shots: [medium, medium_wide]
+    moods: [sharp, deep, lazy]
+    valence: 低
+    hands_busy: true
+    phrase: 双臂交叠环抱，侧身望向画面外
+  - id: jacket-shoulder
+    name: 搭外套
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [lazy, teasing, sharp]
+    valence: 中
+    hands_busy: true
+    phrase: 一手拎着外套搭在肩上，姿态松弛
+  - id: suitcase-sit
+    name: 坐行李箱
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [playful, lazy, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 侧坐在行李箱上，双腿自然交叠
+  - id: tiptoe
+    name: 踮脚舒展
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [fierce, playful]
+    valence: 高
+    hands_busy: false
+    phrase: 双脚踮起向上舒展，手臂轻抬，身体拉出向上的线条
+  - id: spin
+    name: 转圈
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [playful, fierce, teasing]
+    valence: 高
+    hands_busy: false
+    phrase: 原地轻旋的瞬间，裙摆展开，脸朝向镜头方向
+  - id: look-away
+    name: 侧望远方
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [deep, sharp, tender]
+    valence: 中
+    hands_busy: false
+    phrase: 侧身望向远方的景物，不看向镜头
+  - id: kneel
+    name: 单膝跪地
+    level: 1
+    slot: body
+    shots: [medium_wide, full]
+    moods: [sharp, fierce, tender]
+    valence: 中
+    hands_busy: true
+    phrase: 单膝点地，一手撑在膝上，微微仰头看向镜头
+  - id: skirt-lift
+    name: 提裙小跑
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [playful, fierce]
+    valence: 高
+    hands_busy: true
+    phrase: 提着裙摆向前小跑，回头看向镜头
+  - id: stretch
+    name: 伸懒腰
+    level: 1
+    slot: body
+    shots: [full, wide]
+    moods: [lazy, tender, fierce]
+    valence: 中
+    hands_busy: true
+    phrase: 双手高举向上伸展，身体拉出修长的线条
+  - id: blindfold
+    name: 眼罩
+    level: 2
+    slot: head
+    shots: [closeup, bust]
+    moods: [teasing, playful, sharp]
+    valence: 中
+    hands_busy: false
+    phrase: 戴着眼罩，嘴唇微微张开
+  - id: wrist-bind
+    name: 手腕捆绑
+    level: 2
+    slot: hands
+    shots: [bust, medium]
+    moods: [teasing, lazy]
+    valence: 中
+    hands_busy: false
+    phrase: 双手被束在身前，手腕并拢
+  - id: bondage
+    name: 轻绑缚
+    level: 2
+    slot: body
+    shots: [medium, medium_wide]
+    moods: [teasing, lazy]
+    valence: 中
+    hands_busy: true
+    phrase: 身上绕着几道绳，姿势保持松弛
