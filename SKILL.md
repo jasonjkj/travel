@@ -2,8 +2,7 @@
 name: travel
 description: >-
   Use when running the travel game kernel: station check-in, daily outfit,
-  CG travel selfie loop, album. Not for real-person stock photos (use realphoto).
-  Not for host-only WeChat copy rules — those stay in travel-checkin.
+  travel selfie loop, album. Config slots override character / hooks / image backend.
 ---
 
 # travel —— 旅行游戏内核 Skill
@@ -42,11 +41,7 @@ python3 scripts/enter.py outfit get-outfit
 
 ## 何时用
 
-| 场景 | |
-|---|---|
-| 旅行报站 / 推进 / 穿搭 / 旅行自拍循环 | ✅ |
-| 真人素材库 / 抓模特 | ❌ → realphoto |
-| 知秋微信话术与 resident | ❌ → 宿主 travel-checkin |
+旅行报站 / 推进 / 每日穿搭 / 旅行自拍循环 / 相册索引。
 
 ## 配置
 
@@ -61,14 +56,14 @@ python3 scripts/enter.py outfit get-outfit
 | `refs/` | 丢 jpg/png 也可当覆盖脸（无需改 config） |
 | `TRAVEL_HOME` | 强制运行态（测试用 `/tmp/...`） |
 
-**不接**宿主 `persona/character.py`；换角色只改 `character.*` 覆盖。
+换脸 / 换人设：改 `character.*` 或往 `refs/` 丢图即可。
 
 ## 外部切口（hooks）
 
 ```yaml
 hooks:
   mood:
-    - /path/to/travel_mood_hook.py:mood    # 先于拼模板
+    - /path/to/your_mood_hook.py:mood    # 先于拼模板
   before_prompt:
     - examples.hooks_enrich:before_prompt
   after_image: []
