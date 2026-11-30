@@ -61,7 +61,7 @@ python3 scripts/enter.py outfit get-outfit
 | `refs/` | 丢 jpg/png 也可当覆盖脸（无需改 config） |
 | `TRAVEL_HOME` | 强制运行态（测试用 `/tmp/...`） |
 
-**不接**宿主 `quemistress/character.py`；换角色只改 `character.*` 覆盖。
+**不接**宿主 `persona/character.py`；换角色只改 `character.*` 覆盖。
 
 ## 外部切口（hooks）
 

@@ -1,6 +1,6 @@
 """默认角色：内置人设文案 + 默认肖像图；全部可由 config.character 覆盖。
 
-不对接宿主 quemistress/character.py。宿主要换脸/换人设只改配置或文件。
+不对接宿主 persona/character.py。宿主要换脸/换人设只改配置或文件。
 """
 from __future__ import annotations
 
